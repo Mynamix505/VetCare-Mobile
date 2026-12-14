@@ -12,8 +12,15 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final variant = FeatureFlags.newUi ? 'after' : 'before';
 
-  Future<void> shot(WidgetTester tester, String name) async {
+  // Пауза після дії: завершуються переходи й зникає налагоджувальний маркер дотику.
+  Future<void> settle(WidgetTester tester) async {
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> shot(WidgetTester tester, String name) async {
+    await settle(tester);
     await binding.takeScreenshot('${variant}_$name');
   }
 
@@ -34,6 +41,11 @@ void main() {
     }
 
     await tester.tap(find.text('Барсик'));
+    await settle(tester);
+    expect(
+        find.text(
+            FeatureFlags.newUi ? UkStrings.medicalCard : 'Медицинская карта'),
+        findsOneWidget);
     await shot(tester, '3_details');
 
     if (FeatureFlags.newUi) {
