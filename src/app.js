@@ -17,6 +17,11 @@ export function createApp({
   app.disable('x-powered-by');
   app.use(requestLogger(logger));
   app.use(helmet());
+  // ZAP 10049: відповіді API (медичні дані) не повинні зберігатися в кешах проміжних вузлів.
+  app.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use(cors({ origin: corsOrigins }));
   app.use(express.json({ limit: jsonBodyLimit }));
   app.use('/api/v1/health', createHealthRoutes(createHealthService(healthRepository)));

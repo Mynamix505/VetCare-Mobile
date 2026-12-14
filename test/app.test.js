@@ -27,6 +27,7 @@ test('liveness and readiness return healthy HTTP responses', async t => {
   assert.deepEqual(await live.json(), { status: 'ok' });
   assert.ok(live.headers.get('x-request-id'));
   assert.equal(live.headers.get('x-powered-by'), null);
+  assert.equal(live.headers.get('cache-control'), 'no-store');
   const ready = await fetch(`${url}/api/v1/health/ready`);
   assert.equal(ready.status, 200);
   assert.deepEqual(await ready.json(), { status: 'ok', dependencies: { database: 'up', redis: 'up' } });
