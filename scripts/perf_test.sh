@@ -41,10 +41,12 @@ kill "$STATS" || true
 
 python3 load/aggregate.py perf/stress_raw.csv.gz perf/stress_timeseries.csv
 rm -f perf/stress_raw.csv.gz
+{
 step "docker inspect api-perf  # процес не перезапускався, OOM не було"
 docker inspect --format 'restarts={{.RestartCount}} oom={{.State.OOMKilled}} status={{.State.Status}}' api-perf
 step "curl /api/v1/health/ready  # після стресу"
 curl -s -w ' http=%{http_code} time=%{time_total}s\n' http://127.0.0.1:3000/api/v1/health/ready
+} 2>&1 | tee perf/perf_tail.txt
 
 # ПЗ № 25, роль Analytics: статистика зі структурованих журналів запитів.
 docker logs api-perf > perf/api_stress.log 2>&1
@@ -53,7 +55,7 @@ grep '^{' perf/api_stress.log | jq -r 'select(.event=="http_request") | "\(.leve
   | sort | uniq -c | sort -rn | tee perf/log_analytics.txt
 grep '^{' perf/api_stress.log | jq -c 'select(.level!="INFO")' > perf/log_warn.jsonl || true
 sed -n '1,5p' perf/log_warn.jsonl | tee perf/log_warn_sample.txt
-echo "WARN/ERROR records: $(wc -l < perf/log_warn.jsonl)"
+echo "WARN/ERROR records: $(wc -l < perf/log_warn.jsonl)" | tee -a perf/perf_tail.txt
 gzip -f perf/api_stress.log perf/log_warn.jsonl
 
 docker rm -f api-perf >/dev/null
