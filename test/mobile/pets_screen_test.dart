@@ -19,7 +19,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Медицинская карта'), findsOneWidget);
     expect(find.text('Демонстрационная карточка'), findsOneWidget);
-    // TD-01: у Flutter 3.50 tester.pageBack() не знаходить Material BackButton.
+    // CR-12: у Flutter 3.50 tester.pageBack() не знаходить Material BackButton.
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Мои питомцы'), findsOneWidget);
