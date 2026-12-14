@@ -25,8 +25,10 @@ class PetModel {
       throw const FormatException('Invalid pet field: breed');
     }
     final normalizedBreed = (breed as String?)?.trim();
+    // Сервер повертає числовий ідентифікатор (SERIAL у PostgreSQL).
+    final rawId = json['id'];
     return PetModel(
-      id: requiredText('id'),
+      id: rawId is int ? '$rawId' : requiredText('id'),
       name: requiredText('name'),
       species: requiredText('species'),
       breed: normalizedBreed == null || normalizedBreed.isEmpty

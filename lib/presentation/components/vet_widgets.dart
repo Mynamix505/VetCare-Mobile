@@ -122,3 +122,42 @@ class PetAvatar extends StatelessWidget {
     );
   }
 }
+
+/// Шапка: бренд ліворуч, праворуч – перемикач теми і (після входу) кнопка «Вийти».
+class BrandHeader extends StatelessWidget {
+  const BrandHeader({super.key, this.onLogout});
+
+  final VoidCallback? onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+              color: p.primary, borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.pets_rounded, color: p.background, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(UkStrings.appTitle,
+              style: TextStyle(
+                  fontSize: 20, fontWeight: FontWeight.w800, color: p.ink)),
+        ),
+        const ThemeToggleButton(),
+        if (onLogout != null) ...[
+          const SizedBox(width: 8),
+          IconButton(
+            key: const Key('logout'),
+            tooltip: UkStrings.logout,
+            onPressed: onLogout,
+            icon: Icon(Icons.logout_rounded, color: p.muted),
+          ),
+        ],
+      ],
+    );
+  }
+}

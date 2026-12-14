@@ -215,6 +215,21 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start local API stand for the end-to-end login scenario
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
+          PW=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)
+          sed -i "s#^DATABASE_URL=.*#DATABASE_URL=postgres://vetcare:$PW@localhost:5432/vetcare#" .env
+          docker compose --profile app up -d --build --wait
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3000/api/v1/health/ready && break; sleep 2; done
+          node --env-file=.env scripts/seed.js
       - name: Build demo APK (for installation on a phone)
         run: flutter build apk --release --dart-define=DEMO_MODE=true --dart-define=ENABLE_NEW_UI=true
       - name: Screenshots on Android emulator (Pixel 6, API 34)
@@ -233,6 +248,8 @@ jobs:
             adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screenshots_test.dart --dart-define=ENABLE_NEW_UI=false
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screenshots_test.dart --dart-define=ENABLE_NEW_UI=true
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/api_login_test.dart --dart-define=ENABLE_NEW_UI=true --dart-define=DEMO_MODE=false --dart-define=API_BASE_URL=http://10.0.2.2:3000
+            docker compose logs api --no-log-prefix | grep -E '"event":"(login_success|login_failed|login_rate_limited|rbac_denied)"' > screenshots/api_audit_log.txt || true
             adb shell getprop ro.product.model > screenshots/device.txt
             adb shell getprop ro.build.version.release >> screenshots/device.txt
             adb shell wm size >> screenshots/device.txt

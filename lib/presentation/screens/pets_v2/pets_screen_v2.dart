@@ -13,9 +13,12 @@ import 'pet_details_screen_v2.dart';
 /// 1) шапка – бренд ліворуч, перемикач теми праворуч; 2) H1 і пояснення;
 /// 3) цільова дія та зведення; 4) вертикальне сканування лівого краю – аватари й клички.
 class PetsScreenV2 extends StatelessWidget {
-  const PetsScreenV2({super.key, required this.isDemo});
+  const PetsScreenV2({super.key, required this.isDemo, this.onLogout});
 
   final bool isDemo;
+
+  /// Вихід з облікового запису (режим роботи із сервером).
+  final VoidCallback? onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +35,7 @@ class PetsScreenV2 extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
                 children: [
-                  const _Header(),
+                  BrandHeader(onLogout: onLogout),
                   const SizedBox(height: 22),
                   Text(UkStrings.petsTitle, style: t.h1),
                   const SizedBox(height: 8),
@@ -93,33 +96,6 @@ class PetsScreenV2 extends StatelessWidget {
           ),
         ),
     ];
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-              color: p.primary, borderRadius: BorderRadius.circular(12)),
-          child: Icon(Icons.pets_rounded, color: p.background, size: 22),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(UkStrings.appTitle,
-              style: TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w800, color: p.ink)),
-        ),
-        const ThemeToggleButton(),
-      ],
-    );
   }
 }
 
