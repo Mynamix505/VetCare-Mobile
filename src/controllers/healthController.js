@@ -1,3 +1,5 @@
+import { HTTP_STATUS } from '../utils/httpStatus.js';
+
 export function createHealthController(service) {
   return {
     live(_req, res) {
@@ -5,7 +7,7 @@ export function createHealthController(service) {
     },
     async ready(_req, res) {
       const result = await service.readiness();
-      res.status(result.status === 'ok' ? 200 : 503).json(result);
+      res.status(result.status === 'ok' ? HTTP_STATUS.OK : HTTP_STATUS.SERVICE_UNAVAILABLE).json(result);
     },
   };
 }

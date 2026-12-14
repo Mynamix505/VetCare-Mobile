@@ -1,17 +1,29 @@
+import { HTTP_STATUS } from '../utils/httpStatus.js';
+
 export function notFound(_req, res) {
-  res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
+  res.status(HTTP_STATUS.NOT_FOUND).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
 }
 
-export function createErrorHandler(logger = console) {
+export function createErrorHandler(logger = console, { exposeStack = false } = {}) {
   return (error, req, res, next) => {
     if (res.headersSent) return next(error);
     if (error.type === 'entity.parse.failed') {
-      return res.status(400).json({ error: { code: 'INVALID_JSON', message: 'Invalid JSON body' } });
+      return res.status(HTTP_STATUS.BAD_REQUEST)
+        .json({ error: { code: 'INVALID_JSON', message: 'Invalid JSON body' } });
     }
     if (error.type === 'entity.too.large') {
-      return res.status(413).json({ error: { code: 'BODY_TOO_LARGE', message: 'Body exceeds limit' } });
+      return res.status(HTTP_STATUS.PAYLOAD_TOO_LARGE)
+        .json({ error: { code: 'BODY_TOO_LARGE', message: 'Body exceeds limit' } });
     }
-    logger.error({ requestId: req.id, message: 'Unhandled request error' });
-    res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
+    // CR-05: тип помилки логуємо завжди, стек — лише поза production,
+    // щоб секрети не потрапляли в журнали.
+    logger.error({
+      requestId: req.id,
+      message: 'Unhandled request error',
+      errorName: error.name,
+      ...(exposeStack && { stack: error.stack }),
+    });
+    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR)
+      .json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
   };
 }

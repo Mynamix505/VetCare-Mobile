@@ -72,3 +72,32 @@ test('environment validation rejects invalid ports and missing connections', () 
   assert.throws(() => readEnv({ ...base, PORT: '70000' }), /PORT/);
   assert.throws(() => readEnv({ ...base, DATABASE_URL: 'https://localhost' }), /DATABASE_URL/);
 });
+
+test('environment variables configure tunables and feature flags (12-Factor)', () => {
+  const base = { DATABASE_URL: 'postgres://localhost/vetcare', REDIS_URL: 'redis://localhost:6379' };
+  const defaults = readEnv(base);
+  assert.equal(defaults.DB_POOL_MAX, 5);
+  assert.equal(defaults.SHUTDOWN_TIMEOUT_MS, 10000);
+  assert.deepEqual(defaults.features, { newUi: false, appointments: false, reminders: false });
+  const custom = readEnv({
+    ...base, DB_POOL_MAX: '20', ENABLE_NEW_UI: 'true', ENABLE_REMINDERS: '1',
+  });
+  assert.equal(custom.DB_POOL_MAX, 20);
+  assert.deepEqual(custom.features, { newUi: true, appointments: false, reminders: true });
+  assert.throws(() => readEnv({ ...base, ENABLE_NEW_UI: 'yes' }), /ENABLE_NEW_UI/);
+  assert.throws(() => readEnv({ ...base, JSON_BODY_LIMIT: '100' }), /JSON_BODY_LIMIT/);
+});
+
+test('GET /api/v1/features exposes server-side feature flags', async t => {
+  const features = { newUi: true, appointments: false, reminders: false };
+  const app = createApp({ healthRepository: healthy, logger, features });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => new Promise(resolve => {
+    server.close(resolve);
+    server.closeAllConnections();
+  }));
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/features`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { features });
+});
