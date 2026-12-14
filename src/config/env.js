@@ -16,6 +16,7 @@ const positiveInt = (fallback, max) => z.coerce.number().int().min(1).max(max).d
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   PORT: positiveInt(DEFAULT_PORT, MAX_PORT),
   DATABASE_URL: z.url().refine(value => /^postgres(?:ql)?:/.test(value)),
   REDIS_URL: z.url().refine(value => /^rediss?:/.test(value)),
