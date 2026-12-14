@@ -36,6 +36,11 @@ for port in 3001 3002; do
 done
 for port in 3000 3001 3002; do wait_ready "$port"; echo "instance :$port ready=$(ready "$port")"; done
 
+# Наскрізні тести (ПЗ № 23, вершина піраміди) проти розгорнутого стеку.
+step "E2E_BASE_URL=http://127.0.0.1:3000 node --test test/e2e/api.e2e.test.js"
+E2E_BASE_URL=http://127.0.0.1:3000 node --test --test-reporter=spec test/e2e/api.e2e.test.js 2>&1 \
+  | grep -E '^(✔|✖|ℹ (tests|pass|fail))'
+
 # Фактори IV і IX: відмова підключеного ресурсу та автоматичне відновлення (CR-04).
 step docker compose stop redis
 docker compose stop redis >/dev/null
@@ -50,6 +55,12 @@ echo "ready after Redis restart: $(ready 3000)"
 step docker stop api-3002
 docker stop api-3002 >/dev/null
 docker logs api-3002 2>&1 | tail -n 3
+
+# ПЗ № 25: структуровані журнали API – усе, крім успішних запитів (WARN/ERROR, події запуску й Redis).
+step "docker compose logs api | jq -c 'select(.status != 200)'"
+docker compose logs --no-log-prefix api > api.log 2>&1
+grep '^{' api.log | jq -c 'select(.status != 200)' > structured_logs.txt || true
+sed -n '1,12p' structured_logs.txt
 
 step docker inspect --format '{{.Config.User}} {{.State.Health.Status}}' "$(docker compose ps -q api)"
 docker inspect --format 'user={{.Config.User}} health={{.State.Health.Status}}' "$(docker compose ps -q api)"

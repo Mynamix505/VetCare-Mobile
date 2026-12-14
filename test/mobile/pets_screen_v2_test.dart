@@ -65,4 +65,26 @@ void main() {
     await tester.pump();
     expect(find.text(UkStrings.bookSoon), findsOneWidget);
   });
+
+  testWidgets('save button is locked while saving and ignores a second tap',
+      (tester) async {
+    await _pumpNewUi(tester);
+    await tester.tap(find.text(UkStrings.addPet));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextFormField, UkStrings.name), 'Рекс');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, UkStrings.species), 'Собака');
+    await tester.tap(find.text(UkStrings.save));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text(UkStrings.saving), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    final button = tester.widget<FilledButton>(find.ancestor(
+        of: find.text(UkStrings.saving), matching: find.byType(FilledButton)));
+    expect(button.onPressed, isNull);
+    await tester.tap(find.text(UkStrings.saving), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Рекс'), findsOneWidget);
+    expect(find.text(UkStrings.petSaved), findsOneWidget);
+  });
 }

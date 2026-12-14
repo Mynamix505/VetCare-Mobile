@@ -1,10 +1,10 @@
 # Production-образ API (12-Factor: V «Build, release, run», VI «Processes», IX «Disposability»)
-FROM node:24-alpine AS deps
+FROM node:24.24-alpine3.25 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM node:24-alpine
+FROM node:24.24-alpine3.25
 ENV NODE_ENV=production
 WORKDIR /app
 # Пакетні менеджери в runtime-образі не потрібні: менша поверхня атаки для Trivy (TD-07).

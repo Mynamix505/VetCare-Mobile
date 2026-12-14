@@ -1,0 +1,5 @@
+# ПЗ № 26: однакові закінчення рядків на Windows / macOS / Linux.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary

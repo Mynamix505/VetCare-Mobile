@@ -36,7 +36,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(UkStrings.save));
       await shot(tester, '2_add_sheet');
-      await tester.tap(find.text(UkStrings.cancel));
+      // ПЗ № 22: стан збереження – кнопка заблокована, індикатор прогресу.
+      await tester.enterText(
+          find.widgetWithText(TextFormField, UkStrings.name), 'Рекс');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, UkStrings.species), 'Собака');
+      await tester.tap(find.text(UkStrings.save));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text(UkStrings.saving), findsOneWidget);
+      await binding.takeScreenshot('${variant}_5_saving');
+      await tester.pumpAndSettle();
+      expect(find.text(UkStrings.petSaved), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      await binding.takeScreenshot('${variant}_6_saved');
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     }
 

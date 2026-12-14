@@ -7,6 +7,14 @@ import 'package:vetcare_mobile/presentation/state/pets_notifier.dart';
 
 class ControlledRepository implements PetRepository {
   final requests = <Completer<List<PetModel>>>[];
+  final creates = <Completer<PetModel>>[];
+
+  @override
+  Future<PetModel> createPet(PetDraft draft) {
+    final request = Completer<PetModel>();
+    creates.add(request);
+    return request.future;
+  }
 
   @override
   Future<List<PetModel>> fetchPets() {
@@ -75,5 +83,37 @@ void main() {
     state.dispose();
     repository.requests.single.complete([]);
     await expectLater(pending, completes);
+  });
+
+  test('double save sends one request and exposes the saving state (UX-03)',
+      () async {
+    final repository = ControlledRepository();
+    final state = PetsNotifier(repository);
+    addTearDown(state.dispose);
+    const draft = PetDraft(name: 'Рекс', species: 'Собака');
+    final first = state.addPet(draft);
+    final second = state.addPet(draft);
+    expect(state.saving, isTrue);
+    expect(await second, isNull);
+    expect(repository.creates, hasLength(1));
+    repository.creates.single
+        .complete(const PetModel(id: '7', name: 'Рекс', species: 'Собака'));
+    expect(await first, isNull);
+    expect(state.saving, isFalse);
+    expect(state.pets.single.id, '7');
+  });
+
+  test('save failure keeps the list and returns a friendly message (UX-05)',
+      () async {
+    final repository = ControlledRepository();
+    final state = PetsNotifier(repository);
+    addTearDown(state.dispose);
+    final pending = state.addPet(const PetDraft(name: 'Рекс', species: 'Пес'));
+    repository.creates.single.completeError(Exception('SQL stack trace'));
+    final message = await pending;
+    expect(message, 'Не вдалося зберегти улюбленця. Спробуйте ще раз.');
+    expect(message, isNot(contains('SQL')));
+    expect(state.saving, isFalse);
+    expect(state.pets, isEmpty);
   });
 }

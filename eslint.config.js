@@ -9,7 +9,8 @@ export default [
     files: ['**/*.js'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node } },
     rules: {
-      'no-console': ['warn', { allow: ['info', 'error'] }],
+      // ПЗ № 25: у коді застосунку лише структурований журнал (pino), console заборонено.
+      'no-console': 'error',
       'no-magic-numbers': ['warn', { ignore: [0, 1, -1, 2], ignoreDefaultValues: true, enforceConst: true }],
       'max-len': ['error', { code: 100, ignoreStrings: true, ignoreTemplateLiterals: true }],
       'max-lines-per-function': ['warn', { max: 30, skipBlankLines: true, skipComments: true }],
@@ -28,5 +29,11 @@ export default [
   {
     files: ['test/**/*.js'],
     rules: { 'no-magic-numbers': 'off', 'max-lines-per-function': 'off', 'max-statements': 'off' },
+  },
+  {
+    // Сценарії k6 (ПЗ № 24): глобальні змінні середовища k6, числа – параметри навантаження.
+    files: ['load/**/*.js'],
+    languageOptions: { globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly' } },
+    rules: { 'no-magic-numbers': 'off' },
   },
 ];

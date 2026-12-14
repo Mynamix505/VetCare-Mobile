@@ -1,31 +1,61 @@
 # VetCare Mobile
 
-Мобильный клиент на Flutter и серверная основа на Express. Актуальный план разработки — [PLAN.md](PLAN.md); прежний backend-план — [docs/backend-plan.md](docs/backend-plan.md).
+Мобільний застосунок для ветеринарної клініки: клієнт на Flutter і серверна частина на Node.js / Express.
+План розвитку – [PLAN.md](PLAN.md), backend-специфікація – [docs/backend-plan.md](docs/backend-plan.md),
+інструкції для мобільного клієнта – [docs/mobile.md](docs/mobile.md).
 
-## Flutter-приложение
+## Вимоги до середовища (зафіксовані версії)
 
-В `lib/` добавлены Provider, Dio, тема, адаптивная компоновка и первый сценарий: список питомцев → карточка. Деморежим включён по умолчанию и явно отмечен на экране. API-режим подготовлен к будущему серверному контракту.
+| Компонент | Версія | Де зафіксовано |
+|---|---|---|
+| Node.js | 24.x | `.nvmrc`, `package.json` → `engines`, `.npmrc` → `engine-strict=true` |
+| npm | 11+ | `package.json` → `engines` |
+| Залежності npm | точні версії | `package-lock.json` (встановлювати лише `npm ci`) |
+| Flutter / Dart | 3.50.3 / ≥ 3.6 | `pubspec.yaml` → `environment`, `FLUTTER_VERSION` у CI |
+| Залежності Pub | точні версії | `pubspec.lock` |
+| PostgreSQL / Redis | 17 / 7 | `compose.yaml` |
+| Docker-образ API | `node:24.24-alpine3.25` | `Dockerfile` |
 
-Инструкции подготовки платформенных проектов и запуска: [docs/mobile.md](docs/mobile.md). Flutter SDK в текущем окружении не найден: сборка, анализ и Flutter-тесты пока не выполнялись. Вход, запись к врачу и медицинская история — следующие этапы.
+На Node.js іншої мажорної версії `npm ci` завершиться помилкою `EBADENGINE` – це навмисно.
 
-## Backend
+## Запуск за 4 команди (Docker)
 
-Початкова реалізація попередньої backend-специфікації: Express, PostgreSQL (Sequelize), Redis, Zod. План і стан backend-робіт — у [docs/backend-plan.md](docs/backend-plan.md).
-
-## Локальний запуск
-
-Потрібні Node.js 24+ і npm. Для залежностей потрібен Docker Compose або окремі PostgreSQL та Redis.
-
-```powershell
-npm.cmd install
-Copy-Item .env.example .env
-docker compose up -d
-npm.cmd run dev
+```bash
+git clone https://github.com/Mynamix505/VetCare-Mobile.git && cd VetCare-Mobile
+cp .env.example .env            # змініть POSTGRES_PASSWORD
+docker compose --profile app up -d --build --wait
+curl http://localhost:3000/api/v1/health/ready   # {"status":"ok",...}
 ```
 
-Якщо PostgreSQL/Redis запущені окремо, пропустіть Docker і задайте їх адреси в `.env`. При відсутності будь-якої залежності сервер завершується з кодом 1. У PowerShell використовується `npm.cmd`, щоб не залежати від політики запуску `.ps1`. В інших оболонках можна використовувати `npm`.
+## Локальна розробка без Docker-образу API
 
-`compose.yaml` призначений для локальної розробки: порти прив'язані до localhost, облікові дані тестові. `.env` не додається до Git. Таблиці автоматично не створюються; міграції будуть додані на етапі моделювання даних.
+```bash
+nvm use                          # Node.js 24 з .nvmrc
+npm ci                           # точні версії з package-lock.json
+cp .env.example .env
+docker compose up -d --wait      # лише PostgreSQL і Redis
+npm run dev
+```
+
+У PowerShell використовуйте `npm.cmd` і `Copy-Item .env.example .env`.
+
+## Тести (піраміда тестування)
+
+| Рівень | Команда | Що перевіряє |
+|---|---|---|
+| Unit | `npm run test:unit` | функції та middleware ізольовано |
+| Integration | `npm run test:integration` | HTTP-сервер з маршрутами; з `INTEGRATION_DATABASE_URL` і `INTEGRATION_REDIS_URL` – справжні PostgreSQL і Redis |
+| E2E | `E2E_BASE_URL=http://localhost:3000 npm run test:e2e` | розгорнутий стек |
+| Покриття | `npm run test:coverage` | поріг 90 % рядків |
+| Flutter | `flutter test test/mobile` | моделі, стан, віджети |
+| Flutter E2E | `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screenshots_test.dart` | застосунок на емуляторі Android |
+
+Навантажувальне і стрес-тестування (k6): `bash scripts/perf_test.sh` (потрібні Docker і k6).
+
+## Журнали
+
+API пише структуровані JSON-журнали (pino) у stdout: рівні `DEBUG`, `INFO`, `WARN`, `ERROR`, `FATAL`.
+Рівень задається змінною `LOG_LEVEL`. Паролі, рядки підключення та заголовки авторизації маскуються.
 
 ## Доступні endpoints
 
@@ -33,28 +63,9 @@ npm.cmd run dev
 |---|---|---|
 | GET | `/api/v1/health` | 200, процес обробляє HTTP |
 | GET | `/api/v1/health/ready` | 200, якщо PostgreSQL і Redis доступні; інакше 503 |
+| GET | `/api/v1/features` | стан Feature Flags |
 
-Readiness має обмеження очікування 2 секунди. При розриві Redis-з'єднання автоматичне перепідключення наразі вимкнене: readiness поверне 503, потрібен перезапуск процесу. Авторизація, питомці та прийоми ще не реалізовані.
+## CI
 
-## Перевірки
-
-```powershell
-npm.cmd test
-```
-
-Тести використовують справжній HTTP-сервер та підмінені перевірки залежностей: успішні відповіді, відмова БД, таймаут Redis, CORS, некоректний JSON, ліміт тіла та конфігурація. Це не інтеграційна перевірка PostgreSQL/Redis.
-
-Стан перевірки у поточному середовищі: синтаксис JS перевірено; 3 тести `node --test test/healthService.test.js` пройшли. Встановлення пакетів заблоковане мережевою помилкою `EACCES`, тому HTTP-тести не запущені успішно і lock-файл ще не створений. Docker недоступний. Після першого встановлення збережіть `package-lock.json`; для подальших відтворюваних встановлень використовуйте `npm.cmd ci`.
-
-Після запуску інфраструктури:
-
-```powershell
-Invoke-RestMethod http://localhost:3000/api/v1/health
-Invoke-RestMethod http://localhost:3000/api/v1/health/ready
-```
-
-## Структура
-
-`routes` визначають маршрути, `controllers` працюють із HTTP, `services` містять логіку, `models` — доступ до даних. `config` створює клієнти й перевіряє середовище, `middlewares` обробляють журналювання та помилки, `utils` містить допоміжні функції. Імпорт `app.js` не підключається до БД і не відкриває порт.
-
-Використані офіційні довідники: [Express — помилки](https://expressjs.com/en/5x/guide/error-handling/), [Sequelize — підключення](https://sequelize.org/docs/v6/getting-started/), [Redis — Node.js](https://redis.io/docs/latest/clients/nodejs/).
+GitHub Actions (`.github/workflows/ci.yml`): ESLint і тести, переносимість на Ubuntu / Windows / macOS,
+встановлення в чистому контейнері, Docker-образ із Trivy, розгортання з E2E і ZAP, k6, Android-емулятор.

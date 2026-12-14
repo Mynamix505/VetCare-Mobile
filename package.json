@@ -4,12 +4,18 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24 <25",
+    "npm": ">=11"
   },
   "scripts": {
     "start": "node --env-file=.env src/server.js",
     "dev": "node --watch --env-file=.env src/server.js",
-    "test": "node --test"
+    "lint": "eslint .",
+    "test": "node --test \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\"",
+    "test:unit": "node --test \"test/unit/**/*.test.js\"",
+    "test:integration": "node --test \"test/integration/**/*.test.js\"",
+    "test:e2e": "node --test \"test/e2e/**/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=90 \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\""
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -17,6 +23,7 @@
     "helmet": "^8.1.0",
     "pg": "^8.16.3",
     "pg-hstore": "^2.3.4",
+    "pino": "^10.4.0",
     "redis": "^5.8.2",
     "sequelize": "^6.37.7",
     "zod": "^4.1.5"
