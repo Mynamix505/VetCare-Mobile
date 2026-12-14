@@ -41,7 +41,8 @@ class PetsScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                   ],
-                  if (state.status == PetsStatus.loading || state.status == PetsStatus.initial)
+                  if (state.status == PetsStatus.loading ||
+                      state.status == PetsStatus.initial)
                     const Center(child: CircularProgressIndicator())
                   else if (state.status == PetsStatus.failure) ...[
                     Text(state.error!, semanticsLabel: state.error),
@@ -58,7 +59,8 @@ class PetsScreen extends StatelessWidget {
                         pet: pet,
                         onTap: () => Navigator.of(context).push<void>(
                           MaterialPageRoute(
-                            builder: (_) => PetDetailsScreen(pet: pet, isDemo: isDemo),
+                            builder: (_) =>
+                                PetDetailsScreen(pet: pet, isDemo: isDemo),
                           ),
                         ),
                       ),

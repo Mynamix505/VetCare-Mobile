@@ -23,10 +23,12 @@ void main() {
       throwsFormatException,
     );
     expect(
-      () => PetModel.fromJson({'id': '1', 'name': 'Луна', 'species': 'Собака', 'breed': 42}),
+      () => PetModel.fromJson(
+          {'id': '1', 'name': 'Луна', 'species': 'Собака', 'breed': 42}),
       throwsFormatException,
     );
-    final pet = PetModel.fromJson({'id': '1', 'name': ' Луна ', 'species': 'Собака'});
+    final pet =
+        PetModel.fromJson({'id': '1', 'name': ' Луна ', 'species': 'Собака'});
     expect(pet.name, 'Луна');
     expect(pet.breed, isNull);
   });
@@ -53,7 +55,8 @@ void main() {
     final state = PetsNotifier(repository);
     addTearDown(state.dispose);
     final failed = state.load();
-    repository.requests.single.completeError(Exception('private server details'));
+    repository.requests.single
+        .completeError(Exception('private server details'));
     await failed;
     expect(state.status, PetsStatus.failure);
     expect(state.error, isNot(contains('private server details')));

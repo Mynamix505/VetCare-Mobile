@@ -16,7 +16,8 @@ class PetCard extends StatelessWidget {
           contentPadding: const EdgeInsets.all(16),
           leading: const CircleAvatar(child: Icon(Icons.pets_outlined)),
           title: Text(pet.name, style: AppTextStyles.cardTitle),
-          subtitle: Text([pet.species, pet.breed].whereType<String>().join(' · ')),
+          subtitle:
+              Text([pet.species, pet.breed].whereType<String>().join(' · ')),
           trailing: const Icon(Icons.chevron_right),
           onTap: onTap,
         ),
