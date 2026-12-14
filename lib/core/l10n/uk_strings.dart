@@ -19,6 +19,7 @@ abstract final class UkStrings {
   static const nameRequired = 'Вкажіть кличку';
   static const speciesRequired = 'Вкажіть вид';
   static const petSaved = 'Улюбленця збережено';
+  static const saving = 'Зберігаємо…';
   static const medicalCard = 'Медична картка';
   static const medicalEmpty =
       'Історія оглядів і щеплень з’явиться після першого візиту до лікаря.';
