@@ -3,6 +3,11 @@ import { readEnv } from './config/env.js';
 import { createDatabase } from './config/database.js';
 import { createRedis } from './config/redis.js';
 import { createHealthRepository } from './models/healthRepository.js';
+import { defineModels } from './models/schema.js';
+import { createPetRepository, createUserRepository } from './repositories/petRepository.js';
+import { createAuthService, createTokenService } from './services/authService.js';
+import { createPetService } from './services/petService.js';
+import { createLoginLimiter } from './middlewares/rateLimit.js';
 import { createLogger } from './config/logger.js';
 import { withTimeout } from './utils/withTimeout.js';
 
@@ -65,11 +70,30 @@ async function connectDependencies(deps, config, logger) {
   }
 }
 
+// Реліз 2.0: моделі, сервіси автентифікації, RBAC, кеш і ліміт входу.
+async function createApi(deps, config, logger) {
+  const models = defineModels(deps.database);
+  await deps.database.sync();
+  const users = createUserRepository(models);
+  const tokens = createTokenService(config.JWT_SECRET, config.JWT_TTL);
+  return {
+    users, tokens,
+    authService: createAuthService(users, tokens),
+    petService: createPetService(createPetRepository(models),
+      { redis: deps.redis, ttlSeconds: config.CACHE_TTL_SECONDS, logger }),
+    limiter: createLoginLimiter({
+      limit: config.LOGIN_RATE_LIMIT, windowMs: config.LOGIN_RATE_WINDOW_MS,
+      redis: deps.redis, logger,
+    }),
+  };
+}
+
 // Auditing: з якою конфігурацією стартував процес (без секретів).
 function logStarted(logger, config) {
   logger.info({
     event: 'server_started', port: config.PORT, env: config.NODE_ENV,
-    features: config.features, dbPoolMax: config.DB_POOL_MAX, pid: process.pid,
+    features: config.features, dbPoolMax: config.DB_POOL_MAX, cacheTtl: config.CACHE_TTL_SECONDS,
+    pid: process.pid,
   }, `VetCare API listening on port ${config.PORT} (${config.NODE_ENV})`);
 }
 
@@ -81,7 +105,9 @@ async function main() {
   const deps = createDependencies(config, logger);
   try {
     await connectDependencies(deps, config, logger);
+    const api = await createApi(deps, config, logger);
     const app = createApp({
+      api,
       healthRepository: createHealthRepository(deps.database, deps.redis),
       logger,
       corsOrigins: config.corsOrigins,

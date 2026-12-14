@@ -1,6 +1,6 @@
 {
   "name": "vetcare-mobile-backend",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,15 +15,19 @@
     "test:unit": "node --test \"test/unit/**/*.test.js\"",
     "test:integration": "node --test \"test/integration/**/*.test.js\"",
     "test:e2e": "node --test \"test/e2e/**/*.test.js\"",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=90 \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\""
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=90 \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\"",
+    "seed": "node --env-file=.env scripts/seed.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
     "helmet": "^8.1.0",
+    "jose": "^6.3.1",
     "pg": "^8.16.3",
     "pg-hstore": "^2.3.4",
     "pino": "^10.4.0",
+    "rate-limit-redis": "^6.0.2",
     "redis": "^5.8.2",
     "sequelize": "^6.37.7",
     "zod": "^4.1.5"

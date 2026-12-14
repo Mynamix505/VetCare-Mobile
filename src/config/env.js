@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LIMITS, LOGIN_WINDOW_MINUTES, MS } from './limits.js';
 
 // 12-Factor App, фактор III «Config»: усе, що відрізняється між середовищами, читається зі змінних
 // середовища. Значення за замовчуванням безпечні для локальної розробки (ПЗ № 17).
@@ -9,6 +10,11 @@ const DEFAULT_TIMEOUT_MS = 5000;
 const DEFAULT_SHUTDOWN_TIMEOUT_MS = 10000;
 const MAX_TIMEOUT_MS = 60000;
 const MAX_DB_POOL = 100;
+const DEFAULT_LOGIN_LIMIT = 5;
+const DEFAULT_LOGIN_WINDOW_MS = LOGIN_WINDOW_MINUTES * MS.MINUTE;
+const MAX_WINDOW_MS = MS.DAY;
+const DEFAULT_CACHE_TTL = 30;
+const MAX_CACHE_TTL = 3600;
 
 const flag = z.enum(['true', 'false', '1', '0']).default('false')
   .transform(value => value === 'true' || value === '1');
@@ -26,14 +32,27 @@ const schema = z.object({
   DB_STATEMENT_TIMEOUT_MS: positiveInt(DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS),
   REDIS_CONNECT_TIMEOUT_MS: positiveInt(DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS),
   SHUTDOWN_TIMEOUT_MS: positiveInt(DEFAULT_SHUTDOWN_TIMEOUT_MS, MAX_TIMEOUT_MS),
+  // Безпека релізу 2.0: секрет підпису JWT (≥ 32 символи), час життя токена, ліміт спроб входу.
+  JWT_SECRET: z.string().min(LIMITS.JWT_SECRET_MIN),
+  JWT_TTL: z.string().regex(/^\d+[smh]$/).default('15m'),
+  LOGIN_RATE_LIMIT: positiveInt(DEFAULT_LOGIN_LIMIT, MAX_DB_POOL),
+  LOGIN_RATE_WINDOW_MS: positiveInt(DEFAULT_LOGIN_WINDOW_MS, MAX_WINDOW_MS),
+  // Кеш «мої тварини» в Redis, с; 0 – вимкнено.
+  CACHE_TTL_SECONDS: z.coerce.number().int().min(0).max(MAX_CACHE_TTL).default(DEFAULT_CACHE_TTL),
   // Feature Flags: функціональність вмикається без зміни коду та повторної збірки.
   ENABLE_NEW_UI: flag,
   ENABLE_APPOINTMENTS: flag,
   ENABLE_REMINDERS: flag,
 });
 
+// Шаблонний секрет із .env.example у production заборонений.
+const productionSafe = schema.refine(
+  env => env.NODE_ENV !== 'production' || !env.JWT_SECRET.startsWith('change-me'),
+  { path: ['JWT_SECRET'] },
+);
+
 export function readEnv(source = process.env) {
-  const result = schema.safeParse(source);
+  const result = productionSafe.safeParse(source);
   if (!result.success) {
     const keys = [...new Set(result.error.issues.map(issue => issue.path.join('.')))];
     throw new Error(`Invalid environment variables: ${keys.join(', ')}`);
