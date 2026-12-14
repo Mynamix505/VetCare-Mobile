@@ -17,3 +17,4 @@ ios/.symlinks/
 ios/Flutter/ephemeral/
 *.iml
 .idea/
+zap/

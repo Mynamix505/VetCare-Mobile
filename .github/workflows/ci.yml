@@ -78,6 +78,7 @@ jobs:
           path: |
             trivy-*.txt
             deploy.txt
+            zap/
 
   android:
     name: Android – APK and emulator screenshots

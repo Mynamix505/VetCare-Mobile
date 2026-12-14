@@ -54,5 +54,12 @@ docker logs api-3002 2>&1 | tail -n 3
 step docker inspect --format '{{.Config.User}} {{.State.Health.Status}}' "$(docker compose ps -q api)"
 docker inspect --format 'user={{.Config.User}} health={{.State.Health.Status}}' "$(docker compose ps -q api)"
 
+# Динамічне сканування безпеки (DAST): OWASP ZAP baseline проти розгорнутого API (KPI K3).
+step "zap-baseline.py -t http://api:3000/api/v1/health"
+mkdir -p zap && chmod 777 zap
+docker run --rm --network vetcare_default -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+  zap-baseline.py -t http://api:3000/api/v1/health -J zap.json -r zap.html -I 2>&1 \
+  | grep -E '^(PASS|WARN|FAIL|INFO|IGNORE)' | tee zap/summary.txt
+
 docker rm -f api-3001 api-3002 >/dev/null
 docker compose --profile app down -v >/dev/null
