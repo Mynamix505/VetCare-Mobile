@@ -32,6 +32,7 @@ k6 run --summary-export perf/load_summary.json load/k6-load.js 2>&1 | tee perf/l
 docker logs api-perf > perf/api_load.log 2>&1
 
 step "k6 run load/k6-stress.js # Stress Testing: 50 → 2000 VU, then Recovery"
+date +%s > perf/stress_start.txt   # для зіставлення часового ряду k6 з docker stats
 K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=perf/stress_report.html \
   k6 run --summary-export perf/stress_summary.json --out csv=perf/stress_raw.csv.gz \
   --system-tags=scenario,status,name \

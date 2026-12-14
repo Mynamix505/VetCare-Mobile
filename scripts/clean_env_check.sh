@@ -4,19 +4,21 @@
 set -euo pipefail
 step() { printf '\n$ %s\n' "$*"; }
 IMAGE=node:24.24-alpine3.25
+docker pull -q "$IMAGE" >/dev/null && docker pull -q node:22-alpine >/dev/null
 
 step "docker run --rm $IMAGE  # чисте середовище, лише файли з git archive"
 git archive --format=tar HEAD | docker run --rm -i "$IMAGE" sh -ec '
   mkdir /app && cd /app && tar -x
   echo "node $(node -v) | npm $(npm -v) | $(. /etc/os-release; echo "$PRETTY_NAME")"
   echo "node_modules before install: $(ls -d node_modules 2>/dev/null || echo absent)"
-  echo "\$ npm ci"; npm ci --no-audit --no-fund 2>&1 | tail -n 2
+  before=$(sha256sum package-lock.json | cut -c1-16)
+  echo "\$ npm ci"; npm ci --no-audit --no-fund 2>&1 | grep -E "^added"
   echo "\$ npm ls --depth=0"; npm ls --depth=0
   echo "\$ npm run lint"; npm run -s lint && echo "ESLint: 0 problems"
   echo "\$ npm test"; npm test 2>&1 | grep -E "^ℹ (tests|pass|fail|skipped)"
-  echo "\$ git status (lock file unchanged after install)"
-  sha256sum package-lock.json'
-git ls-files -s package-lock.json | awk '{print "committed blob:", $2}'
+  after=$(sha256sum package-lock.json | cut -c1-16)
+  echo "package-lock.json sha256: before=$before after=$after"
+  [ "$before" = "$after" ] && echo "lock file unchanged by install: yes"'
 
 # Жорстка фіксація версії середовища: на Node.js 22 встановлення має відмовити (engine-strict).
 step "docker run --rm node:22-alpine npm ci  # непідтримувана версія Node.js"
