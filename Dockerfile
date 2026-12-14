@@ -7,6 +7,10 @@ RUN npm ci --omit=dev
 FROM node:24-alpine
 ENV NODE_ENV=production
 WORKDIR /app
+# Пакетні менеджери в runtime-образі не потрібні: менша поверхня атаки для Trivy (TD-07).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-* \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src

@@ -29,14 +29,16 @@ async function listen(app, port) {
 
 function registerShutdown(server, closeDependencies, timeoutMs) {
   let stopping = false;
-  const shutdown = () => {
+  const shutdown = signal => {
     if (stopping) return;
     stopping = true;
+    console.info(`${signal} received: closing HTTP server and connections`);
     const deadline = setTimeout(() => process.exit(1), timeoutMs);
     deadline.unref();
     server.close(async () => {
       await closeDependencies();
       clearTimeout(deadline);
+      console.info('Graceful shutdown complete');
     });
   };
   process.once('SIGINT', shutdown);
