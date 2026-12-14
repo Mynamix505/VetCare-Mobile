@@ -4,6 +4,7 @@ import { createDatabase } from './config/database.js';
 import { createRedis } from './config/redis.js';
 import { createHealthRepository } from './models/healthRepository.js';
 import { createLogger } from './config/logger.js';
+import { withTimeout } from './utils/withTimeout.js';
 
 function createDependencies(config, logger) {
   const database = createDatabase(config.DATABASE_URL, {
@@ -14,7 +15,8 @@ function createDependencies(config, logger) {
   }, logger);
   const close = () => Promise.allSettled([
     database.close(),
-    Promise.resolve().then(() => { if (redis.isOpen) redis.destroy(); }),
+    // destroy() зупиняє і спроби перепідключення; для вже закритого клієнта помилку ігноруємо.
+    Promise.resolve().then(() => redis.destroy()).catch(() => {}),
   ]);
   return { database, redis, close };
 }
@@ -49,6 +51,20 @@ function registerShutdown(server, closeDependencies, timeoutMs, logger) {
   process.once('SIGTERM', shutdown);
 }
 
+// ПЗ № 25 (Debugging): журнал показав, що з reconnectStrategy connect() недоступного Redis
+// ніколи не завершується і процес «висить». Старт тепер обмежено в часі.
+async function connectDependencies(deps, config, logger) {
+  const startupTimeoutMs = config.REDIS_CONNECT_TIMEOUT_MS * 2;
+  const connections = await Promise.allSettled([
+    deps.database.authenticate(), withTimeout(() => deps.redis.connect(), startupTimeoutMs),
+  ]);
+  if (connections.some(result => result.status === 'rejected')) {
+    const failed = ['database', 'redis'].filter((_, i) => connections[i].status === 'rejected');
+    logger.error({ event: 'startup_dependency_failed', failed }, 'Cannot connect to dependencies');
+    throw new Error('Cannot connect to PostgreSQL or Redis');
+  }
+}
+
 // Auditing: з якою конфігурацією стартував процес (без секретів).
 function logStarted(logger, config) {
   logger.info({
@@ -64,14 +80,7 @@ async function main() {
   const logger = createLogger({ level: config.LOG_LEVEL });
   const deps = createDependencies(config, logger);
   try {
-    const connections = await Promise.allSettled([
-      deps.database.authenticate(), deps.redis.connect(),
-    ]);
-    if (connections.some(result => result.status === 'rejected')) {
-      const failed = ['database', 'redis'].filter((_, i) => connections[i].status === 'rejected');
-      logger.error({ event: 'startup_dependency_failed', failed }, 'Cannot connect to dependencies');
-      throw new Error('Cannot connect to PostgreSQL or Redis');
-    }
+    await connectDependencies(deps, config, logger);
     const app = createApp({
       healthRepository: createHealthRepository(deps.database, deps.redis),
       logger,
