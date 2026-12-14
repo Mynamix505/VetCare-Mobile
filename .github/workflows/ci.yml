@@ -1,0 +1,133 @@
+# CI-конвеєр VetCare Mobile (TD-06, TD-07, VC-07): лінтери, тести, SCA, Docker, Android.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.3
+  TRIVY_VERSION: 0.76.2
+
+jobs:
+  backend:
+    name: Backend – ESLint, tests, npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx eslint .
+      - run: npm test -- --experimental-test-coverage
+      - run: npm audit --audit-level=moderate
+
+  flutter:
+    name: Flutter – analyze, tests, OSV scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test test/mobile
+      - run: python3 tools/osv_pub_scan.py pubspec.lock
+
+  docker:
+    name: Docker – build, Trivy, production deployment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Trivy (checksum verified)
+        run: |
+          base=https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}
+          curl -sSLO "$base/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz$" "trivy_${TRIVY_VERSION}_checksums.txt" | sha256sum -c -
+          tar -xzf "trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" trivy
+          sudo mv trivy /usr/local/bin/ && trivy --version
+      - name: Build image
+        run: docker build -t vetcare-api:${{ github.sha }} .
+      - name: Trivy – image (OS packages + node_modules)
+        run: trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 vetcare-api:${{ github.sha }} | tee trivy-image.txt
+      - name: Trivy – repository lock files (npm, Pub)
+        run: trivy fs --scanners vuln --exit-code 1 --severity LOW,MEDIUM,HIGH,CRITICAL . | tee trivy-fs.txt
+      - name: Trivy – Dockerfile / compose misconfiguration
+        run: trivy config --exit-code 1 --severity HIGH,CRITICAL . | tee trivy-config.txt
+      - name: Production deployment (Docker Compose, NODE_ENV=production)
+        run: bash scripts/deploy_smoke.sh 2>&1 | tee deploy.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docker-reports
+          path: |
+            trivy-*.txt
+            deploy.txt
+            zap/
+
+  android:
+    name: Android – APK and emulator screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build demo APK (for installation on a phone)
+        run: flutter build apk --release --dart-define=DEMO_MODE=true --dart-define=ENABLE_NEW_UI=true
+      - name: Screenshots on Android emulator (Pixel 6, API 34)
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell settings put global sysui_demo_allowed 1
+            adb shell am broadcast -a com.android.systemui.demo -e command enter
+            adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0930
+            adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+            adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screenshots_test.dart --dart-define=ENABLE_NEW_UI=false
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/screenshots_test.dart --dart-define=ENABLE_NEW_UI=true
+            adb shell getprop ro.product.model > screenshots/device.txt
+            adb shell getprop ro.build.version.release >> screenshots/device.txt
+            adb shell wm size >> screenshots/device.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-screenshots
+          path: screenshots/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vetcare-demo-apk
+          path: build/app/outputs/flutter-apk/app-release.apk

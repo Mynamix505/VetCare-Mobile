@@ -29,9 +29,22 @@ class ApiPetRepository implements PetRepository {
 }
 
 class DemoPetRepository implements PetRepository {
+  DemoPetRepository({this.ukrainian = false});
+
+  final bool ukrainian;
+
   @override
-  Future<List<PetModel>> fetchPets() async => const [
-        PetModel(id: 'demo-1', name: 'Барсик', species: 'Кот', breed: 'Метис'),
-        PetModel(id: 'demo-2', name: 'Луна', species: 'Собака', breed: 'Корги'),
-      ];
+  Future<List<PetModel>> fetchPets() async => ukrainian
+      ? const [
+          PetModel(
+              id: 'demo-1', name: 'Барсик', species: 'Кіт', breed: 'Метис'),
+          PetModel(
+              id: 'demo-2', name: 'Луна', species: 'Собака', breed: 'Коргі'),
+        ]
+      : const [
+          PetModel(
+              id: 'demo-1', name: 'Барсик', species: 'Кот', breed: 'Метис'),
+          PetModel(
+              id: 'demo-2', name: 'Луна', species: 'Собака', breed: 'Корги'),
+        ];
 }

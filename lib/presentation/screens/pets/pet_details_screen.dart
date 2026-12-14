@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../data/models/pet_model.dart';
 
 class PetDetailsScreen extends StatelessWidget {
@@ -18,17 +19,19 @@ class PetDetailsScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  const Icon(Icons.pets, size: 72, color: Color(0xFF16796C)),
+                  const Icon(Icons.pets, size: 72, color: AppColors.primary),
                   const SizedBox(height: 24),
                   if (isDemo) const Text('Демонстрационная карточка'),
                   ListTile(title: const Text('Имя'), subtitle: Text(pet.name)),
-                  ListTile(title: const Text('Вид'), subtitle: Text(pet.species)),
+                  ListTile(
+                      title: const Text('Вид'), subtitle: Text(pet.species)),
                   ListTile(
                     title: const Text('Порода'),
                     subtitle: Text(pet.breed ?? 'Не указана'),
                   ),
                   const Divider(),
-                  Text('Медицинская карта', style: Theme.of(context).textTheme.titleLarge),
+                  Text('Медицинская карта',
+                      style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 12),
                   const Text('История осмотров и вакцинаций пока недоступна.'),
                 ],

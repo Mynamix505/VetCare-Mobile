@@ -45,6 +45,14 @@ class PetsNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Додає тварину до списку в пам’яті (демо-режим). Серверне збереження – вимога VC-15.
+  void addLocal(PetModel pet) {
+    if (_disposed) return;
+    _pets = List.unmodifiable([..._pets, pet]);
+    _status = PetsStatus.ready;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _disposed = true;

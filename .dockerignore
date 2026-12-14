@@ -1,0 +1,11 @@
+node_modules
+.git
+.env
+.env.*
+coverage
+build
+web
+lib
+test
+.dart_tool
+*.log

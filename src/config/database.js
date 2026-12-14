@@ -1,11 +1,14 @@
 import { Sequelize } from 'sequelize';
 
-export function createDatabase(url) {
+export function createDatabase(url, { poolMax, statementTimeoutMs } = {}) {
   return new Sequelize(url, {
     dialect: 'postgres',
     logging: false,
-    pool: { max: 5, min: 0, acquire: 5000, idle: 10000 },
-    dialectOptions: { connectionTimeoutMillis: 5000, statement_timeout: 5000 },
+    pool: { max: poolMax, min: 0, acquire: statementTimeoutMs, idle: 10000 },
+    dialectOptions: {
+      connectionTimeoutMillis: statementTimeoutMs,
+      statement_timeout: statementTimeoutMs,
+    },
     retry: { max: 0 },
   });
 }

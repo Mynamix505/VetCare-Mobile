@@ -1,0 +1,28 @@
+/// Рядки інтерфейсу українською (УТП «повна українська локалізація»).
+/// Перенесення в ARB-файли flutter_localizations залишається в бэклозі як TD-04.
+abstract final class UkStrings {
+  static const appTitle = 'VetCare';
+  static const petsTitle = 'Мої улюбленці';
+  static const petsSubtitle =
+      'Медична картка, щеплення та записи до лікаря – в одному місці.';
+  static const demoBanner = 'Демо-режим: показано вигаданих тварин';
+  static const addPet = 'Додати улюбленця';
+  static const emptyList =
+      'Улюбленців поки немає. Додайте першого, щоб вести його медичну картку.';
+  static const retry = 'Повторити';
+  static const save = 'Зберегти';
+  static const cancel = 'Скасувати';
+  static const name = 'Кличка';
+  static const species = 'Вид';
+  static const breed = 'Порода';
+  static const breedUnknown = 'Не вказано';
+  static const nameRequired = 'Вкажіть кличку';
+  static const speciesRequired = 'Вкажіть вид';
+  static const petSaved = 'Улюбленця збережено';
+  static const medicalCard = 'Медична картка';
+  static const medicalEmpty =
+      'Історія оглядів і щеплень з’явиться після першого візиту до лікаря.';
+  static const book = 'Записатися на прийом';
+  static const bookSoon = 'Онлайн-запис стане доступним у релізі v1.2.0';
+  static const demoCard = 'Демонстраційна картка';
+}
