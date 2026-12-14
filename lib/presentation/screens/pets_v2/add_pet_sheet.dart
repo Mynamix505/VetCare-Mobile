@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/l10n/uk_strings.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/palette.dart';
 import '../../../data/repositories/pet_repository.dart';
+import '../../components/vet_widgets.dart';
 import '../../state/pets_notifier.dart';
 
 /// Форма додавання тварини. Цільова дія «Зберегти» – акцентна заповнена кнопка,
@@ -13,7 +14,6 @@ Future<void> showAddPetSheet(BuildContext context) =>
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
       builder: (_) => ChangeNotifierProvider.value(
         value: context.read<PetsNotifier>(),
         child: const AddPetSheet(),
@@ -79,7 +79,7 @@ class _AddPetSheetState extends State<AddPetSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(UkStrings.addPet, style: AppTextStyles.h2),
+            Text(UkStrings.addPet, style: context.type.h2),
             const SizedBox(height: 16),
             TextFormField(
               controller: _name,
@@ -109,7 +109,7 @@ class _AddPetSheetState extends State<AddPetSheet> {
                     onPressed:
                         saving ? null : () => Navigator.of(context).pop(),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.muted,
+                      foregroundColor: context.palette.muted,
                       minimumSize: const Size.fromHeight(52),
                     ),
                     child: const Text(UkStrings.cancel),
@@ -120,27 +120,19 @@ class _AddPetSheetState extends State<AddPetSheet> {
                   flex: 2,
                   child: FilledButton(
                     onPressed: saving ? null : _save,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor:
-                          AppColors.accent.withValues(alpha: 0.7),
-                      disabledForegroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(52),
-                      textStyle: const TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w700),
-                    ),
+                    style: accentButtonStyle(context, height: 52),
                     child: saving
-                        ? const Row(
+                        ? Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               SizedBox.square(
                                 dimension: 20,
                                 child: CircularProgressIndicator(
-                                    strokeWidth: 2.5, color: Colors.white),
+                                    strokeWidth: 2.5,
+                                    color: context.palette.onAccent),
                               ),
-                              SizedBox(width: 12),
-                              Flexible(
+                              const SizedBox(width: 12),
+                              const Flexible(
                                 child: Text(UkStrings.saving,
                                     overflow: TextOverflow.ellipsis),
                               ),
