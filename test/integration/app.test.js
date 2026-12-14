@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp } from '../src/app.js';
-import { readEnv } from '../src/config/env.js';
+import { createApp } from '../../src/app.js';
+import { createLogger } from '../../src/config/logger.js';
 
 const healthy = { checkDatabase: async () => {}, checkRedis: async () => 'PONG' };
-const logger = { info() {}, error() {} };
+// Інтеграційний рівень піраміди (ПЗ № 23): справжній HTTP-сервер Express + middleware + маршрути,
+// залежності БД/Redis підмінено. Журнал вимкнено, щоб не засмічувати вивід тестів.
+const logger = createLogger({ level: 'silent' });
 
 async function start(t, repository = healthy) {
   const app = createApp({ healthRepository: repository, logger, corsOrigins: ['https://vetcare.example'] });
@@ -64,29 +66,6 @@ test('CORS allows only configured browser origins', async t => {
   assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://vetcare.example');
   const denied = await fetch(`${url}/api/v1/health`, { headers: { Origin: 'https://other.example' } });
   assert.equal(denied.headers.get('access-control-allow-origin'), null);
-});
-
-test('environment validation rejects invalid ports and missing connections', () => {
-  assert.throws(() => readEnv({}), /DATABASE_URL/);
-  const base = { DATABASE_URL: 'postgres://localhost/vetcare', REDIS_URL: 'redis://localhost:6379' };
-  assert.equal(readEnv(base).PORT, 3000);
-  assert.throws(() => readEnv({ ...base, PORT: '70000' }), /PORT/);
-  assert.throws(() => readEnv({ ...base, DATABASE_URL: 'https://localhost' }), /DATABASE_URL/);
-});
-
-test('environment variables configure tunables and feature flags (12-Factor)', () => {
-  const base = { DATABASE_URL: 'postgres://localhost/vetcare', REDIS_URL: 'redis://localhost:6379' };
-  const defaults = readEnv(base);
-  assert.equal(defaults.DB_POOL_MAX, 5);
-  assert.equal(defaults.SHUTDOWN_TIMEOUT_MS, 10000);
-  assert.deepEqual(defaults.features, { newUi: false, appointments: false, reminders: false });
-  const custom = readEnv({
-    ...base, DB_POOL_MAX: '20', ENABLE_NEW_UI: 'true', ENABLE_REMINDERS: '1',
-  });
-  assert.equal(custom.DB_POOL_MAX, 20);
-  assert.deepEqual(custom.features, { newUi: true, appointments: false, reminders: true });
-  assert.throws(() => readEnv({ ...base, ENABLE_NEW_UI: 'yes' }), /ENABLE_NEW_UI/);
-  assert.throws(() => readEnv({ ...base, JSON_BODY_LIMIT: '100' }), /JSON_BODY_LIMIT/);
 });
 
 test('GET /api/v1/features exposes server-side feature flags', async t => {
