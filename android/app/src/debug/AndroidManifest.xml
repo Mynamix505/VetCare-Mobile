@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Лише debug-збірка: HTTP до локального стенда (10.0.2.2) для наскрізних тестів.
+         Release-збірка дозволяє тільки HTTPS (CR-06). -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

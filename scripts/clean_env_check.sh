@@ -30,6 +30,7 @@ git archive --format=tar HEAD | docker run --rm -i node:22-alpine sh -c '
 step "cp .env.example .env && docker compose --profile app up -d --build --wait"
 cp .env.example .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
 docker compose --profile app up -d --build --wait 2>&1 | tail -n 4
 docker compose ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'
 step "curl http://localhost:3000/api/v1/health/ready"

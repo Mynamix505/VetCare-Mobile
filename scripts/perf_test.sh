@@ -8,12 +8,14 @@ step() { printf '\n$ %s\n' "$*"; }
 mkdir -p perf
 cp .env.example .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
 PW=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)
+JWT=$(grep '^JWT_SECRET=' .env | cut -d= -f2)
 
 docker compose up -d --wait postgres redis
 docker build -q -t vetcare-api:perf . >/dev/null
 docker run -d --name api-perf --network vetcare_default -p 127.0.0.1:3000:3000 \
-  --cpus=1 --memory=256m -e NODE_ENV=production -e LOG_LEVEL=info -e DB_POOL_MAX=5 \
+  --cpus=1 --memory=256m -e NODE_ENV=production -e "JWT_SECRET=$JWT" -e LOG_LEVEL=info -e DB_POOL_MAX=5 \
   -e "DATABASE_URL=postgres://vetcare:$PW@postgres:5432/vetcare" -e REDIS_URL=redis://redis:6379 \
   vetcare-api:perf >/dev/null
 for _ in $(seq 1 30); do curl -sf http://127.0.0.1:3000/api/v1/health/ready >/dev/null && break; sleep 1; done

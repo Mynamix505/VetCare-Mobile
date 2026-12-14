@@ -32,8 +32,8 @@ export default [
   },
   {
     // Сценарії k6 (ПЗ № 24): глобальні змінні середовища k6, числа – параметри навантаження.
-    files: ['load/**/*.js'],
-    languageOptions: { globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly' } },
+    files: ['load/**/*.js', 'scripts/**/*.js'],
+    languageOptions: { globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly', open: 'readonly' } },
     rules: { 'no-magic-numbers': 'off' },
   },
 ];

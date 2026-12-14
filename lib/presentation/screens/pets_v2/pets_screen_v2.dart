@@ -2,23 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/l10n/uk_strings.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/palette.dart';
 import '../../../data/models/pet_model.dart';
+import '../../components/vet_widgets.dart';
 import '../../state/pets_notifier.dart';
 import 'add_pet_sheet.dart';
 import 'pet_details_screen_v2.dart';
 
-/// Новий головний екран (ПЗ № 19). Компонування за F-патерном:
-/// 1) верхній лівий кут – H1 і пояснення; 2) другий горизонтальний «рядок» – цільова дія;
-/// 3) вертикальне сканування лівого краю – аватари та клички тварин.
+/// Головний екран релізу 2.0. Компонування за F-патерном:
+/// 1) шапка – бренд ліворуч, перемикач теми праворуч; 2) H1 і пояснення;
+/// 3) цільова дія та зведення; 4) вертикальне сканування лівого краю – аватари й клички.
 class PetsScreenV2 extends StatelessWidget {
-  const PetsScreenV2({super.key, required this.isDemo});
+  const PetsScreenV2({super.key, required this.isDemo, this.onLogout});
 
   final bool isDemo;
+
+  /// Вихід з облікового запису (режим роботи із сервером).
+  final VoidCallback? onLogout;
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<PetsNotifier>();
+    final t = context.type;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -28,20 +33,29 @@ class PetsScreenV2 extends StatelessWidget {
               onRefresh: context.read<PetsNotifier>().load,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
                 children: [
-                  const Text(UkStrings.appTitle, style: AppTextStyles.caption),
+                  BrandHeader(onLogout: onLogout),
+                  const SizedBox(height: 22),
+                  Text(UkStrings.petsTitle, style: t.h1),
                   const SizedBox(height: 8),
-                  const Text(UkStrings.petsTitle, style: AppTextStyles.h1),
-                  const SizedBox(height: 8),
-                  const Text(UkStrings.petsSubtitle, style: AppTextStyles.body),
+                  Text(UkStrings.petsSubtitle, style: t.body),
                   const SizedBox(height: 20),
-                  _PrimaryAction(onPressed: () => showAddPetSheet(context)),
+                  FilledButton.icon(
+                    onPressed: () => showAddPetSheet(context),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text(UkStrings.addPet),
+                    style: accentButtonStyle(context),
+                  ),
+                  const SizedBox(height: 16),
+                  _Summary(count: state.pets.length),
                   if (isDemo) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     const _DemoNote(),
                   ],
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
+                  Text(UkStrings.yourPets, style: t.overline),
+                  const SizedBox(height: 12),
                   ..._content(context, state),
                 ],
               ),
@@ -53,66 +67,87 @@ class PetsScreenV2 extends StatelessWidget {
   }
 
   List<Widget> _content(BuildContext context, PetsNotifier state) {
+    final t = context.type;
     if (state.status == PetsStatus.loading ||
         state.status == PetsStatus.initial) {
       return const [Center(child: CircularProgressIndicator())];
     }
     if (state.status == PetsStatus.failure) {
       return [
-        Text(state.error!,
-            style: AppTextStyles.body, semanticsLabel: state.error),
+        Text(state.error!, style: t.body, semanticsLabel: state.error),
         const SizedBox(height: 12),
         OutlinedButton(
             onPressed: state.load, child: const Text(UkStrings.retry)),
       ];
     }
     if (state.pets.isEmpty) {
-      return const [Text(UkStrings.emptyList, style: AppTextStyles.caption)];
+      return [Text(UkStrings.emptyList, style: t.caption)];
     }
     return [
       for (final pet in state.pets)
-        _PetTile(
-          pet: pet,
-          onTap: () => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-                builder: (_) => PetDetailsScreenV2(pet: pet, isDemo: isDemo)),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _PetTile(
+            pet: pet,
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                  builder: (_) => PetDetailsScreenV2(pet: pet, isDemo: isDemo)),
+            ),
           ),
         ),
     ];
   }
 }
 
-class _PrimaryAction extends StatelessWidget {
-  const _PrimaryAction({required this.onPressed});
+class _Summary extends StatelessWidget {
+  const _Summary({required this.count});
 
-  final VoidCallback onPressed;
+  final int count;
 
   @override
-  Widget build(BuildContext context) => FilledButton.icon(
-        onPressed: onPressed,
-        icon: const Icon(Icons.add),
-        label: const Text(UkStrings.addPet),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
-          foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(56),
-          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final t = context.type;
+    final p = context.palette;
+    Widget cell(IconData icon, String label, String value) => Expanded(
+          child: Row(children: [
+            Icon(icon, color: p.primary, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: t.caption, maxLines: 1),
+                  Text(value,
+                      style: t.body.copyWith(fontWeight: FontWeight.w700),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+          ]),
+        );
+    return VetCard(
+      child: Row(children: [
+        cell(Icons.favorite_rounded, UkStrings.petsCount, '$count'),
+        Container(width: 1, height: 36, color: p.outline),
+        const SizedBox(width: 14),
+        cell(Icons.event_rounded, UkStrings.nextVisit, UkStrings.noVisits),
+      ]),
+    );
+  }
 }
 
 class _DemoNote extends StatelessWidget {
   const _DemoNote();
 
   @override
-  Widget build(BuildContext context) => const Row(
+  Widget build(BuildContext context) => Row(
         children: [
-          Icon(Icons.info_outline, size: 18, color: AppColors.muted),
-          SizedBox(width: 8),
+          Icon(Icons.info_outline_rounded,
+              size: 18, color: context.palette.muted),
+          const SizedBox(width: 8),
           Expanded(
-              child: Text(UkStrings.demoBanner, style: AppTextStyles.caption)),
+              child: Text(UkStrings.demoBanner, style: context.type.caption)),
         ],
       );
 }
@@ -124,59 +159,31 @@ class _PetTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Material(
-          color: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.outline),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                    child: Text(
-                      pet.name.characters.first,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          pet.name,
-                          style: AppTextStyles.cardName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          [pet.species, pet.breed]
-                              .whereType<String>()
-                              .join(' · '),
-                          style: AppTextStyles.caption,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right, color: AppColors.muted),
-                ],
-              ),
+  Widget build(BuildContext context) {
+    final t = context.type;
+    return VetCard(
+      onTap: onTap,
+      child: Row(
+        children: [
+          PetAvatar(name: pet.name),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(pet.name,
+                    style: t.cardName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text([pet.species, pet.breed].whereType<String>().join(' · '),
+                    style: t.caption),
+              ],
             ),
           ),
-        ),
-      );
+          Icon(Icons.chevron_right_rounded, color: context.palette.muted),
+        ],
+      ),
+    );
+  }
 }

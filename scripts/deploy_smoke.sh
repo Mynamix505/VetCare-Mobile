@@ -14,6 +14,7 @@ wait_ready() {
 # Секрети генеруються під час розгортання і не потрапляють у Git (фактор III).
 cp .env.example .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
 sed -i "s/^ENABLE_NEW_UI=.*/ENABLE_NEW_UI=true/; s/^ENABLE_REMINDERS=.*/ENABLE_REMINDERS=true/" .env
 
 step docker compose --profile app up -d --build --wait
@@ -29,9 +30,10 @@ curl -s http://127.0.0.1:3000/api/v1/features; echo
 step "docker run ×2 (горизонтальне масштабування до 3 екземплярів API)"
 docker tag "$(docker compose images api -q)" "$IMAGE"
 PW=$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)
+JWT=$(grep '^JWT_SECRET=' .env | cut -d= -f2)
 for port in 3001 3002; do
   docker run -d --name "api-$port" --network vetcare_default -p "127.0.0.1:$port:3000" \
-    -e NODE_ENV=production -e "DATABASE_URL=postgres://vetcare:$PW@postgres:5432/vetcare" \
+    -e NODE_ENV=production -e "JWT_SECRET=$JWT" -e "DATABASE_URL=postgres://vetcare:$PW@postgres:5432/vetcare" \
     -e REDIS_URL=redis://redis:6379 "$IMAGE" >/dev/null
 done
 for port in 3000 3001 3002; do wait_ready "$port"; echo "instance :$port ready=$(ready "$port")"; done

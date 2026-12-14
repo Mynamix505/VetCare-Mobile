@@ -23,6 +23,14 @@ class PetsNotifier extends ChangeNotifier {
   /// true, поки запит збереження виконується: форма блокує кнопку (ПЗ № 22, UX-02).
   bool get saving => _saving;
 
+  /// Очищення даних після виходу з облікового запису.
+  void clear() {
+    _pets = const [];
+    _status = PetsStatus.initial;
+    _error = null;
+    if (!_disposed) notifyListeners();
+  }
+
   Future<void> load() async {
     if (_disposed || _status == PetsStatus.loading) return;
     _status = PetsStatus.loading;
@@ -69,6 +77,9 @@ class PetsNotifier extends ChangeNotifier {
     return switch (error) {
       DioException(response: final response) when response?.statusCode == 401 =>
         'Щоб $action, увійдіть в обліковий запис.',
+      // RBAC (реліз 2.0): сервер повернув 403 – роль не має доступу до розділу.
+      DioException(response: final response) when response?.statusCode == 403 =>
+        'Розділ «Мої улюбленці» доступний лише обліковому запису власника тварини.',
       DioException(type: DioExceptionType.connectionTimeout) ||
       DioException(type: DioExceptionType.receiveTimeout) ||
       DioException(type: DioExceptionType.connectionError) =>
