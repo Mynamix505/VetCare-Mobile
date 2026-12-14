@@ -11,11 +11,11 @@
     "start": "node --env-file=.env src/server.js",
     "dev": "node --watch --env-file=.env src/server.js",
     "lint": "eslint .",
-    "test": "node --test \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\"",
-    "test:unit": "node --test \"test/unit/**/*.test.js\"",
-    "test:integration": "node --test \"test/integration/**/*.test.js\"",
-    "test:e2e": "node --test \"test/e2e/**/*.test.js\"",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=90 \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\"",
+    "test": "node --test --test-timeout=60000 \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\"",
+    "test:unit": "node --test --test-timeout=60000 \"test/unit/**/*.test.js\"",
+    "test:integration": "node --test --test-timeout=60000 \"test/integration/**/*.test.js\"",
+    "test:e2e": "node --test --test-timeout=60000 \"test/e2e/**/*.test.js\"",
+    "test:coverage": "node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=90 \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\"",
     "seed": "node --env-file=.env scripts/seed.js"
   },
   "dependencies": {

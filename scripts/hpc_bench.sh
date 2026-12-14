@@ -42,11 +42,14 @@ node --env-file=.env scripts/make_tokens.js 500 > hpc/tokens.json
 
 step "k6 run load/k6-pets.js   # 50 VU × 30 с, 500 різних власників"
 {
+  # API запускається ДО видалення індексу: під час старту sequelize.sync() відновлює індекс моделі.
+  api 0
   psql_exec "DROP INDEX IF EXISTS pets_owner_id_created_at_idx"
-  api 0; run_k6 A_no_index
-  psql_exec "CREATE INDEX pets_owner_id_created_at_idx ON pets (owner_id, created_at)"
+  psql_exec "SELECT 'indexes on pets: ' || count(*) FROM pg_indexes WHERE tablename = 'pets' AND indexname LIKE '%owner%'"
+  run_k6 A_no_index
+  psql_exec "CREATE INDEX IF NOT EXISTS pets_owner_id_created_at_idx ON pets (owner_id, created_at)"
   psql_exec "ANALYZE pets"
-  api 0; run_k6 B_index
+  run_k6 B_index
   api 30; run_k6 C_index_cache
 } | tee hpc/api_bench.txt
 

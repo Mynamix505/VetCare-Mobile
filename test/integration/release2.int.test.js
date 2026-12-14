@@ -16,8 +16,15 @@ async function setup(t) {
   const redis = createRedis(redisUrl, { connectTimeoutMs: 2000 });
   await redis.connect();
   const models = defineModels(db);
-  await db.sync({ force: true });
-  t.after(async () => { await db.drop(); await db.close(); redis.destroy(); });
+  await db.query('DROP TABLE IF EXISTS pets, users CASCADE');
+  await db.sync();
+  // Прибирання завжди закриває з’єднання, навіть якщо видалення таблиць завершилося помилкою.
+  t.after(async () => {
+    try { await db.query('DROP TABLE IF EXISTS pets, users CASCADE'); } finally {
+      await db.close();
+      redis.destroy();
+    }
+  });
   return { db, redis, models };
 }
 
